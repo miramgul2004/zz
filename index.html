@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Жедел жағдайларды автоматты анықтау</title>
+<meta name="description" content="Инфаркт / инсульт / жарақат — автоматты анықтау және жедел жәрдемге хабарлау. Мобильге ыңғайлы демо." />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ====== Root / Palette (change these to restyle) ====== */
+  :root{
+    --bg:#f6fbff;            /* page background */
+    --card:#ffffff;          /* panel bg */
+    --muted:#6b7280;         /* secondary text */
+    --accent:#1e90ff;        /* main blue */
+    --accent-2:#06b6d4;      /* secondary cyan */
+    --danger:#ff5252;        /* red for alerts */
+    --glass: rgba(30,144,255,0.06);
+    --radius:14px;
+    font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* ====== Global ====== */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:linear-gradient(180deg,#e9f6ff,var(--bg));
+    color:#0f172a; padding:16px; display:flex; align-items:flex-start; justify-content:center;
+  }
+  a{color:var(--accent); text-decoration:none}
+  button{font-family:inherit}
+
+  /* ====== Container ====== */
+  .wrap{width:100%;max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:20px;box-shadow:0 8px 30px rgba(30,144,255,0.12)
+  }
+  h1{margin:0;font-size:18px}
+  .tag{color:var(--muted);font-size:13px}
+
+  /* ====== Nav (mobile-friendly) ====== */
+  nav{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .nav-btn{
+    background:transparent;border:0;padding:8px 12px;border-radius:10px;font-weight:600;color:var(--muted);
+    cursor:pointer; transition:all .18s ease;
+  }
+  .nav-btn.active{background:var(--card); box-shadow:0 6px 18px rgba(16,24,40,0.06); color:var(--accent)}
+  .nav-btn:focus{outline:2px solid rgba(30,144,255,0.12)}
+
+  /* ====== Hero (Home) ====== */
+  .hero{
+    background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.9));
+    border-radius:16px; padding:18px; display:flex; gap:18px; align-items:center; box-shadow:0 10px 40px rgba(16,24,40,0.06);
+  }
+  .hero-left{flex:1}
+  .kicker{color:var(--accent);font-weight:700;font-size:13px}
+  .title{font-size:22px;margin:8px 0 6px}
+  .desc{color:var(--muted);margin:0 0 12px;font-size:14px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    padding:10px 14px;border-radius:12px;border:0;font-weight:700;cursor:pointer;
+    box-shadow:0 8px 30px rgba(30,144,255,0.08);
+  }
+  .btn.primary{background:var(--accent);color:white}
+  .btn.ghost{background:transparent;border:1px solid rgba(15,23,42,0.06);color:var(--accent)}
+
+  /* Hero illustration - svg container */
+  .hero-ill{width:160px;height:120px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+
+  /* ====== Sections (pages) ====== */
+  main{margin-top:14px}
+  .page{display:none;opacity:0;transform:translateY(8px);transition:all .35s ease}
+  .page.active{display:block;opacity:1;transform:translateY(0)}
+
+  /* ====== Cards grid ====== */
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:14px}
+  .panel{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 10px 30px rgba(16,24,40,0.04)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* ====== How it works cards ====== */
+  .steps{display:flex;flex-direction:column;gap:12px}
+  .step{display:flex;gap:12px;align-items:flex-start}
+  .step .icon{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,rgba(30,144,255,0.08),rgba(6,182,212,0.04));display:flex;align-items:center;justify-content:center;font-size:22px}
+  .step h4{margin:0;font-size:15px}
+  .step p{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+  /* ====== Detection UI ====== */
+  .vitals{display:flex;gap:10px;align-items:stretch}
+  .vital{flex:1;background:linear-gradient(180deg,#ffffff, #fbfdff);padding:12px;border-radius:12px;border:1px solid rgba(15,23,42,0.03);text-align:center}
+  .vital .label{font-size:12px;color:var(--muted)}
+  .vital .value{font-weight:800;font-size:20px;margin-top:6px}
+  .heart-anim{display:inline-block;font-size:22px;margin-right:6px;transform-origin:center;animation:beat 1s infinite}
+  @keyframes beat{0%{transform:scale(1)}25%{transform:scale(0.9)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+  /* alert banner */
+  .alert{display:none;padding:12px;border-radius:10px;margin-top:12px;font-weight:700}
+  .alert.show{display:block}
+  .alert.warn{background:linear-gradient(90deg,#fff4e5,#fff1e1);color:#663c00;border:1px solid rgba(255,165,0,0.12)}
+  .alert.danger{background:linear-gradient(90deg,#ffecec,#fff0f0);color:var(--danger);border:1px solid rgba(255,82,82,0.08)}
+
+  /* log box */
+  .log{background:linear-gradient(180deg,#fbfdff,#ffffff);border-radius:10px;padding:8px;height:120px;overflow:auto;border:1px solid rgba(15,23,42,0.03);font-size:13px}
+
+  /* map / contact small */
+  .contact-list{display:flex;flex-direction:column;gap:8px}
+
+  /* footer */
+  footer{margin:18px 0 40px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* ====== Responsive (mobile-first) ====== */
+  @media(min-width:820px){
+    .steps{flex-direction:row}
+    .grid{grid-template-columns:1fr 360px}
+  }
+
+  @media(max-width:540px){
+    .grid{grid-template-columns:1fr; }
+    .hero{flex-direction:column;align-items:flex-start}
+    .hero-ill{width:100%;height:160px}
+    .nav{overflow:auto;padding-bottom:6px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden>JD</div>
+        <div>
+          <h1>ЖеделЖүйе</h1>
+          <div class="tag">Автоматты анықтау & Жедел жәрдемге хабарлау</div>
+        </div>
+      </div>
+
+      <nav aria-label="Навигация">
+        <button class="nav-btn active" data-page="home">Басты</button>
+        <button class="nav-btn" data-page="how">Қалай жұмыс істейді</button>
+        <button class="nav-btn" data-page="detect">Детектор</button>
+        <button class="nav-btn" data-page="contact">Байланыс</button>
+      </nav>
+    </header>
+
+    <!-- Main -->
+    <main>
+
+      <!-- HOME PAGE -->
+      <section id="home" class="page active" aria-labelledby="homeTitle">
+        <div class="hero" role="region" aria-label="Басты бет">
+          <div class="hero-left">
+            <div class="kicker">Қауіпсіздік — бірінші</div>
+            <div class="title" id="homeTitle">Жедел жағдайларды автоматты анықтау жүйесі</div>
+            <p class="desc">Біздің жүйе адамның өмірлік көрсеткіштерін талдап, қауіпті жағдай анықталса жедел жәрдемге автоматты хабар жібереді. Телефоныңнан немесе тіркелген құрылғыдан мониторинг жасауға болады.</p>
+
+            <div class="cta">
+              <button class="btn primary" data-page-link="detect">Тексеруді бастау</button>
+              <button class="btn ghost" data-page-link="how">Қалай жұмыс істейді</button>
+            </div>
+          </div>
+
+          <div class="hero-ill" aria-hidden>
+            <!-- Simple SVG illustration (modifiable) -->
+            <svg width="160" height="120" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="160" height="120" rx="12" fill="white" />
+              <g transform="translate(10,12)">
+                <rect x="0" y="0" width="140" height="96" rx="8" fill="url(#g)" stroke="rgba(0,0,0,0.04)"/>
+                <defs>
+                  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#f7fdff"/>
+                    <stop offset="1" stop-color="#ecf8ff"/>
+                  </linearGradient>
+                </defs>
+                <!-- Heart with pulse line -->
+                <g transform="translate(14,14)">
+                  <path d="M20 18c-2.5-4-7-7-10-7-4 0-8 3-10 7-2 4-1 10 5 14 6 4 9 5 15 2 6 3 9 2 15-2 6-4 7-10 5-14-2-4-6-7-10-7-3 0-7 3-10 7z"
+                    fill="#ffe7ee" stroke="#ff8fb7" stroke-width="0.8"/>
+                  <polyline points="0,40 8,40 12,32 20,48 28,16 36,40 48,40" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+                    <animate attributeName="stroke-dashoffset" from="0" to="-60" dur="1.2s" repeatCount="indefinite"/>
+                  </polyline>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Quick features -->
+        <div class="grid" style="margin-top:16px">
+          <div class="panel">
+            <h3 style="margin:0 0 10px">Негізгі мүмкіндіктер</h3>
+            <div class="steps">
+              <div class="step">
+                <div class="icon">📡</div>
+                <div>
+                  <h4>Сенсорлар</h4>
+                  <p>Телефон сенсорлары, сыртқы құрылғылар: пульс датчиктері, қан қысым мониторлары.</p>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="icon">🤖</div>
+                <div>
+                  <h4>AI талдау</h4>
+                  <p>Деректерді талдап, қауіптілік деңгейін анықтайды (нақты өндірістік жүйеде ML модель қосылады).</p>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="icon">🚑</div>
+                <div>
+                  <h4>Авто-хабар</h4>
+                  <p>Қауіп анықталса — координаттармен бірге жедел жәрдемге және туыстарға хабарланады.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel">
+            <h4 style="margin:0">Жылдам іске қосу</h4>
+            <p class="muted" style="margin:8px 0 10px">Төмендегі батырма арқылы детектор бетін ашып, жүйені тестілеуге болады.</p>
+            <div style="display:flex;gap:8px;flex-direction:column">
+              <button class="btn primary" data-page-link="detect">Детекторды ашу</button>
+              <button class="btn ghost" data-page-link="contact">Байланыс</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS PAGE -->
+      <section id="how" class="page" aria-labelledby="howTitle">
+        <div class="panel">
+          <h2 id="howTitle">Қалай жұмыс істейді</h2>
+          <p class="muted">Төменде жүйенің көрсетілген үш негізгі кезеңі — интуитивті иллюстрациялармен.</p>
+
+          <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="flex-shrink:0;width:84px;height:84px;border-radius:12px;background:linear-gradient(135deg,#f0fbff,#eef8ff);display:flex;align-items:center;justify-content:center">📱</div>
+              <div>
+                <h3 style="margin:0">1) Деректер жинау</h3>
+                <p class="muted">Телефон сенсорлары мен сыртқы құрылғылардан пульс, қозғалыс және қысым көрсеткіштері жиналады.</p>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="flex-shrink:0;width:84px;height:84px;border-radius:12px;background:linear-gradient(135deg,#fff7f7,#fff2f2);display:flex;align-items:center;justify-content:center">🤖</div>
+              <div>
+                <h3 style="margin:0">2) AI / Ережелік талдау</h3>
+                <p class="muted">Жиналған сигналдар модель арқылы өтеді: аритмия, жоғары қысым немесе моторика жақсылығын анықтайды.</p>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="flex-shrink:0;width:84px;height:84px;border-radius:12px;background:linear-gradient(135deg,#fffdf0,#fffbdc);display:flex;align-items:center;justify-content:center">🚑</div>
+              <div>
+                <h3 style="margin:0">3) Жедел іс-қимыл</h3>
+                <p class="muted">Егер жүйе қауіпті жағдай таныса, автоматты түрде 103-ке және тіркелген туыстарға хабарлама жібереді (орналасуы көрсетіледі).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DETECTION PAGE -->
+      <section id="detect" class="page" aria-labelledby="detectTitle">
+        <div class="panel">
+          <h2 id="detectTitle">Детектор — Тексеру</h2>
+          <p class="muted">Төмендегі батырма арқылы симуляцияланған виталдарды тексеріп, жүйенің қалай әрекет ететінін көре аласыз.</p>
+
+          <!-- Vitals -->
+          <div style="margin-top:12px" class="vitals">
+            <div class="vital">
+              <div class="label">Жүрек соғу</div>
+              <div class="value"><span id="hrVal">—</span> <span style="font-size:12px;color:var(--muted)">BPM</span></div>
+            </div>
+            <div class="vital">
+              <div class="label">Қан қысымы</div>
+              <div class="value"><span id="bpVal">—</span></div>
+            </div>
+            <div class="vital">
+              <div class="label">Қозғалыс</div>
+              <div class="value" id="motionVal">—</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn primary" id="startSim">Тестілеуді бастау</button>
+            <button class="btn ghost" id="stopSim">Тоқтату</button>
+            <button class="btn ghost" id="cameraBtn">Камера қосу</button>
+            <button class="btn ghost" id="sendSosBtn">Қолыңызбен SOS жіберу</button>
+          </div>
+
+          <div id="alertBox" class="alert warn" role="status" style="margin-top:12px">Жүйе дайын — ешқандай қауіптілік анықталмады.</div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;align-items:flex-start;flex-direction:column">
+            <div class="log" id="eventLog" aria-live="polite">Журнал: әлі іс-қимыл жоқ.</div>
+            <!-- camera preview (hidden until allowed) -->
+            <div id="camWrap" style="width:100%;height:200px;background:#f7fbff;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:8px;border:1px solid rgba(15,23,42,0.03);">
+              <div id="camInner">Камера қосылмаған (HTTPS немесе localhost қажет)</div>
+              <video id="camVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:none"></video>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT PAGE -->
+      <section id="contact" class="page" aria-labelledby="contactTitle">
+        <div class="panel">
+          <h2 id="contactTitle">Байланыс</h2>
+          <p class="muted">Шұғыл жағдайда төмендегі байланыстар арқылы тез хабарласыңыз.</p>
+
+          <div style="margin-top:12px;display:flex;gap:12px;flex-direction:column">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <strong>103 — Жедел жәрдем</strong><br><small class="muted">Тел: <a href="tel:103">103</a></small>
+              </div>
+              <div><button class="btn primary" onclick="alert('Демо: 103-ке қоңырау (құрылғыңыз арқылы)')">Қоңырау</button></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <div>
+                <strong>Ана (туыс)</strong><br><small class="muted">+7 701 000 0000</small>
+              </div>
+              <div><button class="btn ghost" onclick="alert('Демо: туысқа хабар жіберілді')">Хабар</button></div>
+            </div>
+
+            <hr style="border:none;border-top:1px solid rgba(15,23,42,0.04);margin:8px 0">
+
+            <div>
+              <h4 style="margin:0">Карта (демо)</h4>
+              <p class="muted" style="margin:6px 0 0;">Орналасуыңыз анықталса — SOS арқылы нақты координат жіберіледі.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>© 2025 ЖеделЖүйе — Демонстрациялық нұсқа. Шынайы қолдануға енгізу үшін медициналық және заң талаптарын орындау қажет.</footer>
+  </div>
+
+<script>
+/* ======================
+  SPA Navigation (hashless but with data attributes)
+   - Buttons with data-page-link or nav-btn data-page
+   - make pages show/hide with transition
+   - updates active nav button
+====================== */
+(function(){
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const linkBtns = document.querySelectorAll('[data-page-link]');
+  const pages = document.querySelectorAll('.page');
+
+  function showPage(id){
+    pages.forEach(p=>p.classList.toggle('active', p.id===id));
+    navBtns.forEach(b=>b.classList.toggle('active', b.dataset.page===id));
+    // update URL hash for shareability
+    history.replaceState(null,'', '#'+id);
+    // scroll top for mobile
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  navBtns.forEach(b=>b.addEventListener('click', ()=> showPage(b.dataset.page)));
+  linkBtns.forEach(b=>b.addEventListener('click', ()=> showPage(b.dataset.pageLink)));
+
+  // On load, show page from hash if present
+  const initial = location.hash ? location.hash.replace('#','') : 'home';
+  if(document.getElementById(initial)) showPage(initial);
+})();
+
+/* ======================
+  Detection simulation
+====================== */
+(function(){
+  const startBtn = document.getElementById('startSim');
+  const stopBtn = document.getElementById('stopSim');
+  const hrEl = document.getElementById('hrVal');
+  const bpEl = document.getElementById('bpVal');
+  const motionEl = document.getElementById('motionVal');
+  const alertBox = document.getElementById('alertBox');
+  const log = document.getElementById('eventLog');
+  const camBtn = document.getElementById('cameraBtn');
+  const camVideo = document.getElementById('camVideo');
+  const camInner = document.getElementById('camInner');
+
+  let simInterval = null;
+  let alarm=false;
+  const logAdd = (txt)=>{
+    const t = new Date().toLocaleTimeString();
+    log.innerHTML = `<div style="margin-bottom:6px"><strong>${t}</strong> — ${txt}</div>` + log.innerHTML;
+  }
+
+  function startSim(){
+    if(simInterval) return;
+    logAdd('Симуляция басталды');
+    simInterval = setInterval(()=>{
+      // generate values
+      const hr = Math.floor(55 + Math.random()*95); // 55-150
+      const sys = Math.floor(95 + Math.random()*70); //95-165
+      const dia = Math.floor(55 + Math.random()*30);
+      const motion = Math.random() > 0.15 ? 'Нормалды' : 'Төмен';
+
+      hrEl.textContent = hr;
+      bpEl.textContent = `${sys}/${dia} mmHg`;
+      motionEl.textContent = motion;
+
+      // rules to trigger alarm (adjustable)
+      if(hr > 130 || sys > 160 || motion === 'Төмен'){
+        if(!alarm){
+          alarm = true;
+          alertBox.classList.remove('warn'); alertBox.classList.add('danger','show');
+          alertBox.textContent = 'Қауіп: Төтенше жағдай анықталды — жедел жәрдемге хабар жіберілді (демо).';
+          logAdd(`Қауіп анықталды (HR:${hr}, BP:${sys}/${dia}, Motion:${motion})`);
+          playAlarm();
+        }
+      } else {
+        if(alarm){
+          alarm = false;
+          alertBox.classList.remove('danger'); alertBox.classList.add('warn','show');
+          alertBox.textContent = 'Жүйе қайта қалыпты күйге оралды.';
+          logAdd('Қалыпты жағдай қалпына келді');
+          stopAlarmSound();
+        } else {
+          alertBox.classList.add('show'); alertBox.classList.remove('danger');
+          alertBox.textContent = 'Жүйе жұмыс істейді — қауіптілік анықталған жоқ.';
+        }
+      }
+    }, 1800);
+  }
+
+  function stopSim(){
+    if(simInterval) { clearInterval(simInterval); simInterval=null; logAdd('Симуляция тоқтатылды'); }
+  }
+
+  startBtn.addEventListener('click', startSim);
+  stopBtn.addEventListener('click', stopSim);
+
+  // ===== Camera (simple) =====
+  camBtn.addEventListener('click', async ()=>{
+    if(camVideo.style.display === 'block'){
+      // stop
+      const stream = camVideo.srcObject;
+      if(stream){ stream.getTracks().forEach(t=>t.stop()); camVideo.srcObject = null; }
+      camVideo.style.display='none'; camInner.style.display='block'; camBtn.textContent='Камера қосу';
+      return;
+    }
+    try{
+      const s = await navigator.mediaDevices.getUserMedia({video:{width:640}, audio:false});
+      camVideo.srcObject = s;
+      camVideo.style.display='block'; camInner.style.display='none'; camBtn.textContent='Камера өшіру';
+      logAdd('Камера қосылды');
+    }catch(e){
+      alert('Камераға рұқсат жоқ немесе құрылғы қолдамайды. HTTPS немесе localhost қажет.');
+      logAdd('Камера қосу сәтсіз өтті');
+    }
+  });
+
+  // ===== SOS manual (contact) =====
+  document.getElementById('sendSosBtn').addEventListener('click', async ()=>{
+    logAdd('Қолмен SOS шақыру іске қосылды — орналасу анықталуда...');
+    try{
+      const pos = await new Promise((res,rej)=> navigator.geolocation.getCurrentPosition(res,rej,{timeout:8000}));
+      const lat = pos.coords.latitude.toFixed(5);
+      const lon = pos.coords.longitude.toFixed(5);
+      logAdd(`SOS жіберілді. Координаттар: ${lat}, ${lon} — 103 мен туыстар хабарланды (демо).`);
+      alert('SOS жіберілді (демо). Құрылғының геолокациясы жіберілді.');
+    }catch(e){
+      logAdd('Орналасу анықталған жоқ — SOS тек координатсыз жіберілді (демо).');
+      alert('Орналасу табылмады. Қолмен байланыс жасаңыз.');
+    }
+  });
+
+  // ===== Alarm sound (simple beep) =====
+  let alarmAudio = null;
+  function playAlarm(){
+    if(alarmAudio) return;
+    // create a small beep tone using WebAudio API
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type='sine'; o.frequency.value = 880;
+      g.gain.value = 0.02;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      // ramp down after 2s
+      setTimeout(()=>{ o.stop(); ctx.close(); alarmAudio=null; }, 1600);
+      alarmAudio = ctx;
+    }catch(e){
+      // fallback: beep with alert
+      console.log('Audio unavailable', e);
+    }
+  }
+  function stopAlarmSound(){ if(alarmAudio){ try{ alarmAudio.close(); }catch(e){} alarmAudio=null } }
+
+  // Stop sim and audio on unload
+  window.addEventListener('beforeunload', ()=>{ stopSim(); stopAlarmSound(); });
+})();
+
+/* ======================
+  Accessibility helpers (keyboard nav)
+====================== */
+(function(){
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === '1') document.querySelector('[data-page-link="home"]')?.click();
+    if(e.key === '2') document.querySelector('[data-page-link="how"]')?.click();
+    if(e.key === '3') document.querySelector('[data-page-link="detect"]')?.click();
+    if(e.key === '4') document.querySelector('[data-page-link="contact"]')?.click();
+  });
+})();
+</script>
+</body>
+</html>
